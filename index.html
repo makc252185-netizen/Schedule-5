@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Симулятор выращивания огурцов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a14;
+            color: #e0e0ff;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            -webkit-text-size-adjust: none;
+        }
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 10px;
+            text-align: center;
+        }
+        .logo {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 8px 0;
+            color: #4caf50;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+            letter-spacing: 1px;
+            line-height: 1.2;
+        }
+        .subtitle {
+            font-size: 10px;
+            color: #aaa;
+            margin-bottom: 8px;
+        }
+        .stats {
+            background: rgba(20, 20, 40, 0.9); /* Увеличено затемнение */
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 8px;
+            width: 95%;
+            max-width: 300px;
+            margin-bottom: 10px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 4px 0;
+            font-size: 12px;
+        }
+        .label { color: #888; }
+        .value { color: #ffcc00; font-weight: bold; }
+
+        .police-label {
+            font-size: 11px;
+            margin: 8px 0;
+            color: #ffcc00;
+        }
+
+        .grow-section {
+            width: 95%;
+            max-width: 300px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        
+        .btn-grow-only {
+            background: linear-gradient(to bottom, #3e2e1e, #2a1e14);
+            color: #f5deb3;
+            border: 1px solid #d2b48c;
+            border-radius: 6px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            width: 100%;
+        }
+        .btn-grow-only:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-grow-only:not(:disabled):active {
+            transform: scale(0.97);
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            width: 95%;
+            max-width: 300px;
+            margin-bottom: 10px;
+        }
+        .btn {
+            background: linear-gradient(to bottom, #2a2a4a, #1a1a3a);
+            color: white;
+            border: 1px solid #555;
+            border-radius: 6px;
+            padding: 8px 4px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            line-height: 1.1;
+        }
+        .btn:hover, .btn:active {
+            background: linear-gradient(to bottom, #3a3a6a, #2a2a5a);
+            transform: scale(0.97);
+        }
+        .btn.sell { background: linear-gradient(to bottom, #5d2e5d, #3b1c3b); border-color: #ba68c8; }
+        .btn.expand { background: linear-gradient(to bottom, #5a3b1e, #3a2614); border-color: #d2691e; }
+        .btn.police { background: linear-gradient(to bottom, #1e3b5a, #14263a); border-color: #4fc3f7; color: #bbdefb; }
+        .btn.shop { background: linear-gradient(to bottom, #2a4a2a, #143a14); border-color: #4caf50; color: #a5d6a7; }
+        .btn.info { background: linear-gradient(to bottom, #1a2a4a, #142a3a); border-color: #2196f3; color: #bbdefb; }
+
+        .message {
+            margin: 8px 0;
+            padding: 6px;
+            background: rgba(30, 30, 50, 0.9); /* Увеличено затемнение */
+            border-radius: 6px;
+            font-size: 11px;
+            min-height: 18px;
+            color: #ff9e44;
+            width: 95%;
+            max-width: 300px;
+        }
+
+        .timer {
+            font-size: 12px;
+            color: #ffcc00;
+            margin: 6px 0;
+            font-weight: bold;
+        }
+
+        .graph-container {
+            width: 95%;
+            max-width: 300px;
+            height: 80px;
+            background: rgba(10, 10, 20, 0.6);
+            border: 1px solid #444;
+            border-radius: 6px;
+            margin: 8px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        #cashGraph {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 5px;
+            color: #555;
+            font-size: 9px;
+        }
+
+        /* Модальные окна */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.95); /* Более темный фон */
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #1a1a2e;
+            border: 2px solid #555;
+            border-radius: 12px;
+            padding: 15px;
+            width: 90%;
+            max-width: 280px;
+            text-align: left;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        /* Заголовки без рамки и наклона */
+        .modal h3 {
+            color: #ff4d94;
+            margin-bottom: 10px;
+            font-size: 16px;
+            text-align: center;
+            font-style: normal;
+            font-weight: bold;
+            text-decoration: none;
+            border: none;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 6px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .modal-btn.cancel {
+            background: #444;
+            color: #ccc;
+        }
+        .modal-btn.ok {
+            background: #ff4d94;
+            color: white;
+        }
+        .modal-btn.buy {
+            background: #4caf50;
+            color: white;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .info-section {
+            margin-bottom: 10px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+        }
+        .info-section:last-child {
+            border-bottom: none;
+        }
+        .info-title {
+            color: #4caf50;
+            font-weight: bold;
+            margin-bottom: 4px;
+            font-size: 13px;
+            font-style: normal; /* Убран наклон */
+        }
+        .info-text {
+            font-size: 11px;
+            color: #ddd;
+            line-height: 1.3;
+        }
+        .rep-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            margin: 2px 0;
+            border-bottom: 1px solid #333;
+            padding: 2px 0;
+        }
+        .rep-name { color: #fff; }
+        .rep-val { color: #ffcc00; }
+        
+        .price-info {
+            background: rgba(0,0,0,0.5); /* Увеличено затемнение */
+            padding: 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+        }
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 3px 0;
+            font-size: 12px;
+        }
+
+        /* Стили для магазина */
+        .shop-balance {
+            background: rgba(0,0,0,0.5);
+            padding: 8px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 13px;
+            color: #fff;
+            border: 1px solid #444;
+        }
+        .shop-balance span {
+            color: #ffcc00;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .shop-item {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+        .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .shop-name {
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .shop-price {
+            color: #ffcc00;
+            font-size: 12px;
+        }
+        
+        .shop-input-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+        .shop-input {
+            background: #2a2a4a;
+            border: 1px solid #555;
+            border-radius: 4px;
+            color: white;
+            padding: 4px;
+            width: 60px;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        .shop-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+        }
+        .shop-qty-btn {
+            background: #333;
+            border: none;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .shop-qty-display {
+            font-size: 14px;
+            min-width: 30px;
+            text-align: center;
+        }
+        .shop-total {
+            margin-top: 8px;
+            text-align: right;
+            font-size: 12px;
+            color: #aaa;
+        }
+        .shop-total span {
+            color: #ffcc00;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* Стиль для заблокированного товара */
+        .shop-item.disabled {
+            opacity: 0.5;
+            filter: grayscale(100%);
+            pointer-events: none;
+            position: relative;
+        }
+        .coming-soon-badge {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+            border: 1px solid #fff;
+            z-index: 10;
+        }
+
+        /* Экран проигрыша */
+        #gameOverScreen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        #gameOverScreen h2 {
+            color: #f44336;
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(244, 67, 54, 0.5);
+        }
+        #gameOverScreen p {
+            color: #ffcc00;
+            font-size: 14px;
+            margin-bottom: 20px;
+            text-align: center;
+            padding: 0 20px;
+        }
+        #restartBtn {
+            background: #ff4d94;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        #restartBtn:hover {
+            background: #ff7fb3;
+            transform: scale(1.05);
+        }
+
+        /* Штрафное окно (Арест) */
+        #penaltyModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 150;
+            justify-content: center;
+            align-items: center;
+        }
+        #penaltyModal .modal-content {
+            background: #2a1a1a;
+            border: 2px solid #f44336;
+        }
+        #penaltyModal h3 {
+            color: #f44336;
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+        .penalty-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 6px 0;
+            font-size: 14px;
+        }
+        .penalty-label { color: #ff9e44; }
+        .penalty-value { color: #ffcc00; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div class="logo">СИМУЛЯТОР<br>ВЫРАЩИВАНИЯ ОГУРЦОВ</div>
+        <div class="subtitle">Бизнес на теплицах</div>
+
+        <div class="stats">
+            <div class="stat-row"><span class="label">Наличные:</span> <span class="value" id="cash">$<span>1,000</span></span></div>
+            <div class="stat-row"><span class="label">Семена:</span> <span class="value" id="seeds">0 шт</span></div>
+            <div class="stat-row"><span class="label">Огурцы:</span> <span class="value" id="weed">0 шт</span></div>
+            <div class="stat-row"><span class="label">Теплица:</span> <span class="value" id="labLevel">Нет</span></div>
+            <div class="stat-row"><span class="label">Цена:</span> <span class="value" id="weedPrice">$60/шт</span></div>
+            <div class="stat-row"><span class="label">Репутация:</span> <span class="value" id="rep">Новичок</span></div>
+        </div>
+
+        <div class="police-label">Налоговая: <span id="policeStatus">Спокойно (0%)</span></div>
+
+        <div class="timer" id="growTimer">Требуется теплица...</div>
+
+        <div class="grow-section">
+            <button class="btn-grow-only" id="growBtn" onclick="startGrowingAll()" disabled>Вырастить всё</button>
+        </div>
+
+        <div class="controls">
+            <button class="btn sell" id="sellBtn" onclick="sellWeed()">Продать все<br>($0)</button>
+            <button class="btn expand" id="upgradeBtn" onclick="handleUpgradeClick()">Теплица<br>($100)</button>
+            <button class="btn police" id="bribeBtn" onclick="bribe()">Взятка<br>($0)</button>
+            <button class="btn shop" onclick="openShopModal()">Магазин</button>
+            <button class="btn info" onclick="openInfoModal()">Помощь</button>
+        </div>
+
+        <div class="message" id="message">Купите теплицу за $100!</div>
+
+        <div class="graph-container">
+            <canvas id="cashGraph"></canvas>
+        </div>
+
+        <div class="footer">TVGS · Mobile Demo</div>
+    </div>
+
+    <!-- Окно МАГАЗИНА -->
+    <div id="shopModal" class="modal">
+        <div class="modal-content">
+            <h3>МАГАЗИН СЕМЯН</h3>
+            
+            <!-- Баланс -->
+            <div class="shop-balance">
+                Ваш баланс: <span id="shopBalanceDisplay">$0</span>
+            </div>
+            
+            <div class="shop-item">
+                <div class="shop-header">
+                    <span class="shop-name" style="color:#4caf50">Зелёные семена</span>
+                    <span class="shop-price">$20 / шт</span>
+                </div>
+                
+                <div class="shop-input-row">
+                    <span style="font-size:12px; color:#aaa;">Кол-во:</span>
+                    <input type="number" id="shopInput" class="shop-input" value="0" min="0">
+                </div>
+
+                <div class="shop-controls">
+                    <button class="shop-qty-btn" onclick="updateShopQty(-1)">-</button>
+                    <span class="shop-qty-display" id="greenQtyDisplay">0</span>
+                    <button class="shop-qty-btn" onclick="updateShopQty(1)">+</button>
+                </div>
+                <div class="shop-total">
+                    Итого: <span id="greenTotal">$0</span>
+                </div>
+            </div>
+
+            <!-- Жёлтые семена (Заблокированы) -->
+            <div class="shop-item disabled">
+                <div class="coming-soon-badge">Скоро...</div>
+                <div class="shop-header">
+                    <span class="shop-name" style="color:#ffeb3b">Жёлтые семена</span>
+                    <span class="shop-price">???</span>
+                </div>
+                <div style="text-align:center; color:#888; font-size:11px; margin-top:5px;">
+                    Товар временно недоступен
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid #444; margin: 10px 0; padding-top: 5px; display:flex; justify-content:space-between;">
+                <span>Общая сумма:</span>
+                <span style="color:#ffcc00; font-weight:bold;" id="grandTotal">$0</span>
+            </div>
+
+            <button class="modal-btn buy" onclick="confirmShopPurchase()">КУПИТЬ</button>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeShopModal()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно информации -->
+    <div id="infoModal" class="modal">
+        <div class="modal-content">
+            <h3>СПРАВОЧНИК</h3>
+            
+            <div class="info-section">
+                <div class="info-title">Как играть</div>
+                <div class="info-text">
+                    1. Купите теплицу ($100).<br>
+                    2. Зайдите в Магазин и купите семена.<br>
+                    3. Выращивайте и продавайте.<br>
+                    4. Улучшайте теплицу!
+                </div>
+            </div>
+
+            <div class="info-section">
+                <div class="info-title">Цены и Уровни</div>
+                <div class="price-info">
+                    <div class="price-row">
+                        <span>Уровень:</span>
+                        <span class="rep-val" id="infoCurrentLevel">Нет</span>
+                    </div>
+                    <div class="price-row">
+                        <span>След. уровень:</span>
+                        <span class="rep-val" id="infoNextLevel">0</span>
+                    </div>
+                    <div class="price-row">
+                        <span>Цена сейчас:</span>
+                        <span class="rep-val" id="infoCurrentPrice">$60</span>
+                    </div>
+                    <div class="price-row">
+                        <span>Цена потом:</span>
+                        <span class="rep-val" id="infoNextPrice">$66</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <div class="info-title">Скорость роста</div>
+                <div class="info-text">
+                    Ур. 0: 5.0 сек<br>
+                    Ур. 1: 4.5 сек<br>
+                    Ур. 2: 4.0 сек<br>
+                    Ур. 3: 3.5 сек<br>
+                    Ур. 4: 3.0 сек<br>
+                    Ур. 5: 2.5 сек<br>
+                    Ур. 6: 2.0 сек<br>
+                    Ур. 7: 1.5 сек<br>
+                    Ур. 8: 1.0 сек<br>
+                    Ур. 9+: 0.5 сек
+                </div>
+            </div>
+
+            <div class="info-section">
+                <div class="info-title">Репутация</div>
+                <div class="rep-row"><span class="rep-name">Новичок</span><span class="rep-val">$0-$5k</span></div>
+                <div class="rep-row"><span class="rep-name">Фермер</span><span class="rep-val">$5k-$25k</span></div>
+                <div class="rep-row"><span class="rep-name">Холдинг</span><span class="rep-val">$25k-$100k</span></div>
+                <div class="rep-row"><span class="rep-name">Магнат</span><span class="rep-val">$100k-$250k</span></div>
+                <div class="rep-row"><span class="rep-name">Барон</span><span class="rep-val">$250k-$500k</span></div>
+                <div class="rep-row"><span class="rep-name">Король</span><span class="rep-val">$500k-$1M</span></div>
+                <div class="rep-row"><span class="rep-name">Император</span><span class="rep-val">$1M-$2.5M</span></div>
+                <div class="rep-row"><span class="rep-name">Легенда</span><span class="rep-val">$2.5M-$5M</span></div>
+                <div class="rep-row"><span class="rep-name">Миф</span><span class="rep-val">$5M-$10M</span></div>
+                <div class="rep-row"><span class="rep-name">Бог</span><span class="rep-val">$10M+</span></div>
+            </div>
+
+            <div class="info-section">
+                <div class="info-title">Налоговая</div>
+                <div class="info-text">
+                    >33%: Подозрения ($250)<br>
+                    >66%: Проверка ($400)<br>
+                    100%: Рейд (Штраф $500)
+                </div>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="modal-btn ok" onclick="closeInfoModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно ареста -->
+    <div id="penaltyModal" class="modal">
+        <div class="modal-content">
+            <h3>РЕЙД</h3>
+            <div class="penalty-row">
+                <span class="penalty-label">Штраф:</span>
+                <span class="penalty-value" id="penaltyCash">$0</span>
+            </div>
+            <div class="penalty-row">
+                <span class="penalty-label">Конфискация:</span>
+                <span class="penalty-value" id="penaltyWeed">0 шт</span>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn ok" onclick="closePenaltyModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран проигрыша -->
+    <div id="gameOverScreen">
+        <h2>ВЫ ПРОИГРАЛИ</h2>
+        <p>Деньги кончились!<br>Меньше $20 и нет товаров.</p>
+        <button id="restartBtn" onclick="restartGame()">Заново</button>
+    </div>
+
+    <script>
+        // Игровые данные
+        let game = {
+            cash: 1000,
+            seeds: 0,
+            weed: 0, 
+            labLevel: -1, // -1 означает отсутствие теплицы
+            policeHeat: 0,
+            gameOver: false,
+            growingBatches: [],
+            isGrowing: false,
+            currentSellPrice: 0,
+            lowMoneyTimer: null,
+            lowMoneyTimeLeft: 0,
+            lastBuyAmount: 1,
+            shopGreenQty: 0
+        };
+
+        const repLevels = [
+            {min: 0, max: 4999, name: "Новичок", color: "#aaa"},
+            {min: 5000, max: 24999, name: "Фермер", color: "#8bc34a"},
+            {min: 25000, max: 99999, name: "Агрохолдинг", color: "#ff9800"},
+            {min: 100000, max: 249999, name: "Магнат", color: "#e91e63"},
+            {min: 250000, max: 499999, name: "Барон", color: "#9c27b0"},
+            {min: 500000, max: 999999, name: "Король", color: "#3f51b5"},
+            {min: 1000000, max: 2499999, name: "Император", color: "#ffd700"},
+            {min: 2500000, max: 4999999, name: "Легенда", color: "#00bcd4"},
+            {min: 5000000, max: 9999999, name: "Миф", color: "#673ab7"},
+            {min: 10000000, max: Infinity, name: "Бог", color: "#ffffff"}
+        ];
+
+        // График
+        const graphData = [];
+        const canvas = document.getElementById('cashGraph');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            drawGraph();
+        }
+
+        function addGraphPoint(value) {
+            graphData.push(value);
+            drawGraph();
+        }
+
+        function drawGraph() {
+            const width = canvas.width;
+            const height = canvas.height;
+            ctx.clearRect(0, 0, width, height);
+
+            if (graphData.length < 2) return;
+
+            const maxVal = Math.max(...graphData, 1000);
+            
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 0.5;
+            
+            const horizontalLines = 3;
+            for (let i = 1; i <= horizontalLines; i++) {
+                const y = height - (height / (horizontalLines + 1)) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+            
+            const verticalLines = 3;
+            for (let i = 1; i <= verticalLines; i++) {
+                const x = (width / (verticalLines + 1)) * i;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+
+            ctx.beginPath();
+            const stepX = width / (graphData.length - 1);
+            ctx.moveTo(0, height - (graphData[0] / maxVal) * height);
+
+            for (let i = 1; i < graphData.length; i++) {
+                const x = i * stepX;
+                const y = height - (graphData[i] / maxVal) * height;
+                ctx.lineTo(x, y);
+            }
+
+            ctx.strokeStyle = '#4fc3f7';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function formatCash(n) {
+            return n.toLocaleString();
+        }
+
+        function getUpgradeCost() {
+            if (game.labLevel === -1) return 100;
+            return Math.round(2000 * Math.pow(1.5, game.labLevel));
+        }
+
+        function getPriceMultiplier() {
+            if (game.labLevel === -1) return 1;
+            return Math.pow(1.1, game.labLevel);
+        }
+
+        function calculateBribeAmount() {
+            if (game.policeHeat <= 0) return 0;
+            if (game.policeHeat > 66) return 400;
+            if (game.policeHeat > 33) return 250;
+            return 100; 
+        }
+
+        function calculateSellValue() {
+            if (game.weed <= 0) {
+                game.currentSellPrice = 0;
+                return 0;
+            }
+            const basePrice = 60;
+            const multiplier = getPriceMultiplier();
+            const pricePerUnit = basePrice * multiplier;
+            game.currentSellPrice = game.weed * pricePerUnit;
+            return game.currentSellPrice;
+        }
+
+        function triggerGameOver() {
+            game.gameOver = true;
+            if (game.lowMoneyTimer) clearInterval(game.lowMoneyTimer);
+            document.getElementById('gameOverScreen').style.display = 'flex';
+        }
+
+        function updateUI() {
+            if (game.gameOver) return;
+
+            document.getElementById('cash').querySelector('span').textContent = formatCash(game.cash);
+            document.getElementById('seeds').textContent = game.seeds + ' шт';
+            document.getElementById('weed').textContent = game.weed + ' шт';
+            
+            let labText = "Нет";
+            if (game.labLevel >= 0) {
+                labText = "Ур. " + game.labLevel;
+            }
+            document.getElementById('labLevel').textContent = labText;
+            
+            const multiplier = getPriceMultiplier();
+            const currentPrice = (60 * multiplier).toFixed(0);
+            document.getElementById('weedPrice').textContent = `$${currentPrice}/шт`;
+            
+            const bribeAmount = calculateBribeAmount();
+            document.getElementById('bribeBtn').innerHTML = `Взятка<br>($${formatCash(bribeAmount)})`;
+            
+            const sellValue = Math.round(calculateSellValue());
+            document.getElementById('sellBtn').innerHTML = `Продать все<br>($${formatCash(sellValue)})`;
+            
+            const upgradeCost = getUpgradeCost();
+            const btnText = game.labLevel === -1 ? "Теплица" : "Апгрейд";
+            document.getElementById('upgradeBtn').innerHTML = `${btnText}<br>($${formatCash(upgradeCost)})`;
+            
+            let rep = repLevels[0];
+            for (let r of repLevels) {
+                if (game.cash >= r.min && game.cash <= r.max) rep = r;
+            }
+            document.getElementById('rep').textContent = rep.name;
+            document.getElementById('rep').style.color = rep.color;
+
+            let policeStatus = "Спокойно";
+            let policeColor = "#4caf50";
+            if (game.policeHeat > 33) {
+                policeStatus = "Подозрения";
+                policeColor = "#ff9800";
+            }
+            if (game.policeHeat > 66) {
+                policeStatus = "Проверка";
+                policeColor = "#f44336";
+            }
+            document.getElementById('policeStatus').textContent = `${policeStatus} (${Math.round(game.policeHeat)}%)`;
+            document.getElementById('policeStatus').style.color = policeColor;
+
+            const growBtn = document.getElementById('growBtn');
+            if (game.labLevel >= 0 && game.seeds > 0 && !game.isGrowing) {
+                growBtn.disabled = false;
+            } else {
+                growBtn.disabled = true;
+            }
+
+            updateGrowTimer();
+            checkLowMoneyCondition();
+
+            if (game.policeHeat >= 100) {
+                policeRaid();
+            }
+        }
+
+        function checkLowMoneyCondition() {
+            const isBroke = game.cash < 20 && game.seeds === 0 && game.weed === 0;
+            if (isBroke) {
+                if (!game.lowMoneyTimer) {
+                    game.lowMoneyTimeLeft = 7;
+                    game.lowMoneyTimer = setInterval(() => {
+                        game.lowMoneyTimeLeft--;
+                        if (game.lowMoneyTimeLeft <= 0) {
+                            triggerGameOver();
+                        }
+                    }, 1000);
+                }
+            } else {
+                if (game.lowMoneyTimer) {
+                    clearInterval(game.lowMoneyTimer);
+                    game.lowMoneyTimer = null;
+                }
+            }
+        }
+
+        function policeRaid() {
+            game.policeHeat = 0;
+            const fine = 500;
+            let actualFine = 0;
+            if (game.cash >= fine) {
+                game.cash -= fine;
+                actualFine = fine;
+            } else {
+                actualFine = game.cash;
+                game.cash = 0;
+            }
+            const confiscatedWeed = game.weed;
+            game.weed = 0;
+            document.getElementById('penaltyCash').textContent = '$' + formatCash(actualFine);
+            document.getElementById('penaltyWeed').textContent = confiscatedWeed + ' шт';
+            document.getElementById('penaltyModal').style.display = 'flex';
+            updateUI();
+        }
+
+        function closePenaltyModal() {
+            document.getElementById('penaltyModal').style.display = 'none';
+        }
+
+        function updateGrowTimer() {
+            const timerEl = document.getElementById('growTimer');
+            if (game.growingBatches && game.growingBatches.length > 0) {
+                const now = Date.now();
+                game.growingBatches = game.growingBatches.filter(endTime => {
+                    if (now >= endTime) {
+                        game.weed += 1;
+                        game.policeHeat += 0.3; 
+                        return false;
+                    }
+                    return true;
+                });
+
+                if (game.growingBatches.length === 0) {
+                    game.isGrowing = false;
+                    updateUI();
+                    return;
+                }
+
+                const nextFinish = Math.min(...game.growingBatches);
+                const remaining = Math.ceil((nextFinish - now) / 1000);
+                timerEl.textContent = `Рост: ${remaining} сек`;
+            } else {
+                game.isGrowing = false;
+                if (game.labLevel === -1) {
+                    timerEl.textContent = "Нужна теплица...";
+                } else {
+                    timerEl.textContent = game.seeds > 0 ? 'Готово' : 'Нет семян';
+                }
+            }
+        }
+
+        function showMessage(text) {
+            document.getElementById('message').textContent = text;
+        }
+
+        function handleUpgradeClick() {
+            if (game.labLevel === -1) {
+                buyFirstGreenhouse();
+            } else {
+                upgradeLab();
+            }
+        }
+
+        function buyFirstGreenhouse() {
+            const cost = 100;
+            if (game.cash < cost) {
+                showMessage(`Нужно $${cost}.`);
+                return;
+            }
+
+            game.cash -= cost;
+            game.labLevel = 0;
+            showMessage("Теплица куплена (Уровень 0)");
+            updateUI();
+            addGraphPoint(game.cash);
+        }
+
+        function startGrowingAll() {
+            if (game.seeds <= 0 || game.labLevel < 0) return;
+            
+            let baseTime = 5000;
+            
+            if (game.labLevel === 0) baseTime = 5000;
+            else if (game.labLevel === 1) baseTime = 4500;
+            else if (game.labLevel === 2) baseTime = 4000;
+            else if (game.labLevel === 3) baseTime = 3500;
+            else if (game.labLevel === 4) baseTime = 3000;
+            else if (game.labLevel === 5) baseTime = 2500;
+            else if (game.labLevel === 6) baseTime = 2000;
+            else if (game.labLevel === 7) baseTime = 1500;
+            else if (game.labLevel === 8) baseTime = 1000;
+            else if (game.labLevel >= 9) baseTime = 500;
+            
+            if (!game.growingBatches) {
+                game.growingBatches = [];
+            }
+            
+            for (let i = 0; i < game.seeds; i++) {
+                game.growingBatches.push(Date.now() + baseTime);
+            }
+            
+            const totalSeeds = game.seeds;
+            game.seeds = 0;
+            game.isGrowing = true;
+            
+            showMessage(`Посажено ${totalSeeds} шт.`);
+            updateUI();
+        }
+
+        function sellWeed() {
+            if (game.weed <= 0) {
+                showMessage("Пусто");
+                return;
+            }
+            const earned = Math.round(game.currentSellPrice);
+            const sold = game.weed;
+            game.weed = 0;
+            game.cash += earned;
+            game.policeHeat += Math.ceil(sold / 50) * 4; 
+            showMessage(`+$${formatCash(earned)}`);
+            
+            if (game.policeHeat > 66 && game.policeHeat < 100 && Math.random() < 0.15) {
+                arrestPlayer();
+            }
+            
+            updateUI();
+            addGraphPoint(game.cash);
+        }
+
+        function arrestPlayer() {
+            const fine = 500;
+            let actualFine = 0;
+            if (game.cash >= fine) {
+                game.cash -= fine;
+                actualFine = fine;
+            } else {
+                actualFine = game.cash;
+                game.cash = 0;
+            }
+            const confiscatedWeed = game.weed;
+            game.weed = 0;
+            game.policeHeat = Math.max(0, game.policeHeat - 40);
+            
+            document.getElementById('penaltyCash').textContent = '$' + formatCash(actualFine);
+            document.getElementById('penaltyWeed').textContent = confiscatedWeed + ' шт';
+            document.getElementById('penaltyModal').style.display = 'flex';
+            
+            updateUI();
+        }
+
+        function upgradeLab() {
+            const cost = getUpgradeCost();
+            if (game.cash < cost) {
+                showMessage(`Нужно $${formatCash(cost)}.`);
+                return;
+            }
+            game.cash -= cost;
+            game.labLevel++;
+            showMessage(`Уровень ${game.labLevel}`);
+            updateUI();
+            addGraphPoint(game.cash);
+        }
+
+        function bribe() {
+            if (game.policeHeat <= 0) {
+                showMessage("Чисто.");
+                return;
+            }
+            const bribeAmount = calculateBribeAmount();
+            if (game.cash < bribeAmount) {
+                showMessage("Нет денег.");
+                return;
+            }
+            game.cash -= bribeAmount;
+            game.policeHeat = Math.max(0, game.policeHeat - 30);
+            showMessage(`Взятка $${formatCash(bribeAmount)}`);
+            updateUI();
+            addGraphPoint(game.cash);
+        }
+
+        function restartGame() {
+            if (game.lowMoneyTimer) clearInterval(game.lowMoneyTimer);
+            game = {
+                cash: 1000,
+                seeds: 0,
+                weed: 0,
+                labLevel: -1,
+                policeHeat: 0,
+                gameOver: false,
+                growingBatches: [],
+                isGrowing: false,
+                currentSellPrice: 0,
+                lowMoneyTimer: null,
+                lowMoneyTimeLeft: 0,
+                lastBuyAmount: 1,
+                shopGreenQty: 0
+            };
+            graphData.length = 0;
+            addGraphPoint(game.cash);
+            document.getElementById('gameOverScreen').style.display = 'none';
+            updateUI();
+            showMessage("Старт. Купите теплицу.");
+        }
+
+        // --- ЛОГИКА МАГАЗИНА ---
+
+        function openShopModal() {
+            game.shopGreenQty = 0;
+            document.getElementById('shopInput').value = 0;
+            updateShopDisplay();
+            document.getElementById('shopModal').style.display = 'flex';
+        }
+
+        function closeShopModal() {
+            document.getElementById('shopModal').style.display = 'none';
+        }
+
+        function updateShopQty(change) {
+            game.shopGreenQty += change;
+            if (game.shopGreenQty < 0) game.shopGreenQty = 0;
+            document.getElementById('shopInput').value = game.shopGreenQty;
+            updateShopDisplay();
+        }
+        
+        document.getElementById('shopInput').addEventListener('input', function(e) {
+            let val = parseInt(e.target.value);
+            if (isNaN(val) || val < 0) val = 0;
+            game.shopGreenQty = val;
+            updateShopDisplay();
+        });
+
+        function updateShopDisplay() {
+            // Обновление баланса в магазине
+            document.getElementById('shopBalanceDisplay').textContent = '$' + formatCash(game.cash);
+
+            const greenPrice = 20;
+            const greenTotal = game.shopGreenQty * greenPrice;
+            const grandTotal = greenTotal;
+
+            document.getElementById('greenQtyDisplay').textContent = game.shopGreenQty;
+            document.getElementById('greenTotal').textContent = '$' + greenTotal;
+            document.getElementById('grandTotal').textContent = '$' + grandTotal;
+        }
+
+        function confirmShopPurchase() {
+            // ПРОВЕРКА НА ТЕПЛИЦУ (ИСПРАВЛЕНИЕ БАГА)
+            if (game.labLevel === -1) {
+                showMessage("Сначала нужна теплица!");
+                return;
+            }
+
+            const greenPrice = 20;
+            const totalCost = game.shopGreenQty * greenPrice;
+
+            if (totalCost === 0) {
+                closeShopModal();
+                return;
+            }
+
+            if (game.cash < totalCost) {
+                showMessage(`Не хватает денег. Нужно $${totalCost}.`);
+                return;
+            }
+
+            game.cash -= totalCost;
+            game.seeds += game.shopGreenQty;
+
+            showMessage(`Куплено ${game.shopGreenQty} семян за $${totalCost}`);
+            
+            closeShopModal();
+            updateUI();
+            addGraphPoint(game.cash);
+        }
+
+        function openInfoModal() {
+            const currentMult = getPriceMultiplier();
+            const nextMult = Math.pow(1.1, game.labLevel + 1);
+            
+            const currentPrice = (60 * currentMult).toFixed(0);
+            const nextPrice = (60 * nextMult).toFixed(0);
+            
+            let currentLevelText = "Нет";
+            if (game.labLevel >= 0) {
+                currentLevelText = game.labLevel;
+            }
+            
+            document.getElementById('infoCurrentLevel').textContent = currentLevelText;
+            document.getElementById('infoNextLevel').textContent = game.labLevel + 1;
+            document.getElementById('infoCurrentPrice').textContent = `$${currentPrice}`;
+            document.getElementById('infoNextPrice').textContent = `$${nextPrice}`;
+            
+            document.getElementById('infoModal').style.display = 'flex';
+        }
+
+        function closeInfoModal() {
+            document.getElementById('infoModal').style.display = 'none';
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        addGraphPoint(game.cash);
+        updateUI();
+        showMessage("Старт. Купите теплицу.");
+
+        setInterval(updateGrowTimer, 200);
+    </script>
+</body>
+</html>
+
